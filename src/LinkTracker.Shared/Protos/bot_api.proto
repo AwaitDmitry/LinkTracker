@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+
+option csharp_namespace = "LinkTracker.Shared.Protos.Bot";
+
+package bot;
+
+service BotUpdatesService {
+  rpc SendUpdate (LinkUpdateMessage) returns (google.protobuf.Empty);
+}
+
+message LinkUpdateMessage {
+  int64 id = 1;
+  string url = 2;
+  string description = 3;
+  repeated int64 tg_chat_ids = 4;
+}

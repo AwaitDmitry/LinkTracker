@@ -1,0 +1,252 @@
+﻿
+networks:
+  linktracker-net:
+    driver: bridge
+
+volumes:
+  pgdata:
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    networks:
+      - linktracker-net
+    environment:
+      POSTGRES_DB: linktracker
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  kafka1:
+    image: confluentinc/cp-kafka:7.8.0
+    hostname: kafka1
+    container_name: kafka1
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_BROKER_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka1:9093,2@kafka2:9093,3@kafka3:9093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka1:9092,CONTROLLER://kafka1:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka1:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      CLUSTER_ID: 'EmptNWtoR4GGWx-BH6nGLQ'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - ./kafka-cluster/kafka1/data:/var/lib/kafka/data
+    networks:
+      - linktracker-net
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka1:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  kafka2:
+    image: confluentinc/cp-kafka:7.8.0
+    hostname: kafka2
+    container_name: kafka2
+    restart: unless-stopped
+    ports:
+      - "9094:9092"
+      - "9095:9093"
+    environment:
+      KAFKA_NODE_ID: 2
+      KAFKA_BROKER_ID: 2
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka1:9093,2@kafka2:9093,3@kafka3:9093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka2:9092,CONTROLLER://kafka2:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka2:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      CLUSTER_ID: 'EmptNWtoR4GGWx-BH6nGLQ'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - ./kafka-cluster/kafka2/data:/var/lib/kafka/data
+    networks:
+      - linktracker-net
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka2:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  kafka3:
+    image: confluentinc/cp-kafka:7.8.0
+    hostname: kafka3
+    container_name: kafka3
+    restart: unless-stopped
+    ports:
+      - "9096:9092"
+      - "9097:9093"
+    environment:
+      KAFKA_NODE_ID: 3
+      KAFKA_BROKER_ID: 3
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka1:9093,2@kafka2:9093,3@kafka3:9093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka3:9092,CONTROLLER://kafka3:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka3:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      CLUSTER_ID: 'EmptNWtoR4GGWx-BH6nGLQ'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+      KAFKA_MIN_INSYNC_REPLICAS: 2
+    volumes:
+      - ./kafka-cluster/kafka3/data:/var/lib/kafka/data
+    networks:
+      - linktracker-net
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server kafka3:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-cluster-ui
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:9092,kafka2:9092,kafka3:9092
+    depends_on:
+      - kafka1
+      - kafka2
+      - kafka3
+    networks:
+      - linktracker-net
+
+  kafka-topic-init:
+    image: confluentinc/cp-kafka:7.8.0
+    restart: "no"
+    depends_on:
+      kafka1:
+        condition: service_healthy
+      kafka2:
+        condition: service_healthy
+      kafka3:
+        condition: service_healthy
+    networks:
+      - linktracker-net
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+
+        BOOTSTRAP_SERVERS="kafka1:9092,kafka2:9092,kafka3:9092"
+
+        until kafka-topics --bootstrap-server "$$BOOTSTRAP_SERVERS" --list >/dev/null 2>&1; do
+          echo "Waiting for Kafka cluster..."
+          sleep 3
+        done
+
+        kafka-topics --bootstrap-server "$$BOOTSTRAP_SERVERS" \
+          --create --if-not-exists \
+          --topic linktracker.scrapper.link.updated \
+          --partitions 3 \
+          --replication-factor 3 \
+          --config min.insync.replicas=2
+
+        kafka-topics --bootstrap-server "$$BOOTSTRAP_SERVERS" \
+          --create --if-not-exists \
+          --topic linktracker.bot.link.updated.dlq \
+          --partitions 3 \
+          --replication-factor 3 \
+          --config min.insync.replicas=2
+
+        kafka-topics --bootstrap-server "$$BOOTSTRAP_SERVERS" --describe --topic linktracker.scrapper.link.updated
+        kafka-topics --bootstrap-server "$$BOOTSTRAP_SERVERS" --describe --topic linktracker.bot.link.updated.dlq
+
+  scrapper:
+    build:
+      context: .
+      dockerfile: src/LinkTracker.Scrapper/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+    image: linktracker-scrapper:latest
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka-topic-init:
+        condition: service_completed_successfully
+    networks:
+      - linktracker-net
+    ports:
+      - "8081:8080"
+      - "8082:8081"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080;http://0.0.0.0:8081
+      Database__ConnectionString: Host=postgres;Port=5432;Database=linktracker;Username=postgres;Password=postgres
+
+  bot:
+    build:
+      context: .
+      dockerfile: src/LinkTracker.Bot/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+    image: linktracker-bot:latest
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      scrapper:
+        condition: service_started
+      kafka-topic-init:
+        condition: service_completed_successfully
+    networks:
+      - linktracker-net
+    ports:
+      - "5205:5205"
+      - "5206:5206"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:5205;http://0.0.0.0:5206
+      Database__ConnectionString: Host=postgres;Port=5432;Database=linktracker;Username=postgres;Password=postgres
+      Database__Schema: bot
+      Messaging__KafkaConsumer__BootstrapServers: kafka1:9092,kafka2:9092,kafka3:9092
+      Messaging__KafkaConsumer__Topic: linktracker.scrapper.link.updated
+      Messaging__KafkaConsumer__GroupId: linktracker.bot
+      Messaging__KafkaConsumer__ClientId: linktracker.bot
+      Messaging__KafkaConsumer__PollTimeoutMs: 1000
+      Messaging__KafkaDlq__BootstrapServers: kafka1:9092,kafka2:9092,kafka3:9092
+      Messaging__KafkaDlq__Topic: linktracker.bot.link.updated.dlq
+      Messaging__KafkaDlq__ClientId: linktracker.bot.dlq
+      Messaging__KafkaDlq__MessageTimeoutMs: 10000
+      InboxDispatcher__IntervalSeconds: 5
+      InboxDispatcher__InitialDelaySeconds: 5
+      InboxDispatcher__BatchSize: 50
+      InboxDispatcher__BaseRetryDelaySeconds: 5
+      InboxDispatcher__MaxRetryDelaySeconds: 300
+      InboxDispatcher__MaxRetryCount: 3

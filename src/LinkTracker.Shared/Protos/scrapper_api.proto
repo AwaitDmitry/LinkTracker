@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+
+option csharp_namespace = "LinkTracker.Shared.Protos.Scrapper";
+
+package scrapper;
+
+service ScrapperService {
+  rpc RegisterChat (ChatIdRequest) returns (google.protobuf.Empty);
+  rpc DeleteChat (ChatIdRequest) returns (google.protobuf.Empty);
+  rpc GetLinks (GetLinksRequest) returns (ListLinksReply);
+  rpc AddLink (AddLinkReq) returns (LinkReply);
+  rpc RemoveLink (RemoveLinkReq) returns (LinkReply);
+}
+
+message ChatIdRequest {
+  int64 id = 1;
+}
+
+message GetLinksRequest {
+  int64 tg_chat_id = 1;
+}
+
+message AddLinkReq {
+  int64 tg_chat_id = 1;
+  string link = 2;
+  repeated string tags = 3;
+}
+
+message RemoveLinkReq {
+  int64 tg_chat_id = 1;
+  string link = 2;
+}
+
+message LinkReply {
+  int64 id = 1;
+  string url = 2;
+  repeated string tags = 3;
+}
+
+message ListLinksReply {
+  repeated LinkReply links = 1;
+  int32 size = 2;
+}

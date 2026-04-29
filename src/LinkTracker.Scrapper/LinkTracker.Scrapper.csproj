@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CSharpFunctionalExtensions" Version="3.7.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.30.2" />
+    <PackageReference Include="Grpc.AspNetCore" Version="2.71.0" />
+    <PackageReference Include="Grpc.AspNetCore.Server.Reflection" Version="2.71.0" />
+    <PackageReference Include="Grpc.Net.Client" Version="2.71.0" />
+    <PackageReference Include="Grpc.Net.ClientFactory" Version="2.71.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.71.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="9.3.0" />
+    <PackageReference Include="Quartz.Extensions.Hosting" Version="3.14.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LinkTracker.Scrapper.Application\LinkTracker.Scrapper.Application.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Domain\LinkTracker.Scrapper.Domain.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Infrastructure.Dapper\LinkTracker.Scrapper.Infrastructure.Dapper.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Infrastructure.Delivery.Bot\LinkTracker.Scrapper.Infrastructure.Delivery.Bot.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Infrastructure.EF\LinkTracker.Scrapper.Infrastructure.EF.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Infrastructure.ExternalSources\LinkTracker.Scrapper.Infrastructure.ExternalSources.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Infrastructure.Messaging.Kafka\LinkTracker.Scrapper.Infrastructure.Messaging.Kafka.csproj" />
+    <ProjectReference Include="..\LinkTracker.Scrapper.Infrastructure.Migrations\LinkTracker.Scrapper.Infrastructure.Migrations.csproj" />
+    <ProjectReference Include="..\LinkTracker.Shared\LinkTracker.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\.dockerignore">
+      <Link>.dockerignore</Link>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Presenters\" />
+  </ItemGroup>
+
+</Project>
